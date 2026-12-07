@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdfbatch"
+version = "1.0.0"
+description = "PDF 일괄 분석 — 페이지·전자문서/스캔 구분·OCR 필요·중복을 한 번에, 로컬 전용"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "송창기 (Changgi Song)" }]
+dependencies = []
+
+[project.optional-dependencies]
+full = ["pypdf>=5"]
+
+[project.scripts]
+pdfbatch = "pdfbatch.cli:main"
+
+[tool.setuptools]
+packages = ["pdfbatch"]

@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF 일괄 분석기 | 1000개 PDF를 한 번에 점검하는 로컬 도구</title>
+    <meta
+      name="description"
+      content="폴더 안의 PDF를 한 번에 읽어 페이지 수·전자문서/스캔 구분·OCR 필요 여부·중복·낭비 용량을 정리하고 HTML·CSV·JSON 보고서로 내놓는 로컬 도구. 파일은 밖으로 나가지 않습니다."
+    />
+    <meta name="theme-color" content="#101828" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PDF 일괄 분석기" />
+    <meta property="og:description" content="1000개 PDF의 페이지·OCR 필요·중복을 한 번에 — 로컬 전용, HTML·CSV·JSON 보고서" />
+    <meta property="og:locale" content="ko_KR" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101828'/%3E%3Cpath d='M10 8h8l4 4v12H10z' fill='none' stroke='%237fd3dd' stroke-width='2'/%3E%3Cpath d='M18 8v4h4' fill='none' stroke='%237fd3dd' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --ink: #101828;
+        --ink-2: #344054;
+        --muted: #667085;
+        --line: #e4e7ec;
+        --paper: #f6f7f9;
+        --surface: #fff;
+        --accent: #0f5c6b;
+        --accent-soft: #e6f2f3;
+        --code-bg: #0e1620;
+        --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI",
+          "Noto Sans KR", sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 16px;
+        line-height: 1.65;
+        letter-spacing: -0.01em;
+        word-break: keep-all;
+        overflow-wrap: break-word;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      :focus-visible {
+        outline: 3px solid #1f6feb;
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      button,
+      code,
+      input {
+        font: inherit;
+        touch-action: manipulation;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin-inline: auto;
+        padding-inline: 24px;
+      }
+      header.top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: rgba(246, 247, 249, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+      }
+      .top__inner {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 60px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .brand__mark {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: var(--ink);
+        color: #7fd3dd;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      nav.top__nav {
+        display: flex;
+        gap: 4px;
+        margin-left: auto;
+        flex-wrap: wrap;
+      }
+      nav.top__nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 8px;
+        color: var(--ink-2);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      nav.top__nav a:hover {
+        background: #e9edf1;
+        color: var(--ink);
+      }
+      .hero {
+        padding: 52px 0 40px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .hero__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+        gap: 40px;
+        align-items: center;
+      }
+      .eyebrow {
+        margin: 0 0 12px;
+        color: var(--accent);
+        font-size: 12.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(30px, 4vw, 44px);
+        line-height: 1.16;
+        letter-spacing: -0.035em;
+        font-weight: 800;
+      }
+      h1 span {
+        display: block;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: clamp(15px, 1.4vw, 18px);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        line-height: 1.6;
+      }
+      .lead {
+        margin: 0 0 18px;
+        max-width: 60ch;
+        color: var(--ink-2);
+      }
+      .badges {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        height: 30px;
+        padding: 0 11px;
+        border: 1px solid #cfe0e2;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .cta {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: 9px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 14.5px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .btn:hover {
+        background: #1d2939;
+      }
+      .btn--ghost {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid #cfd6df;
+      }
+      .btn--ghost:hover {
+        background: #fff;
+      }
+      pre {
+        margin: 0;
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: var(--code-bg);
+        color: #d6e4ee;
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 1.7;
+        overflow-x: auto;
+      }
+      pre .c {
+        color: #7f93a8;
+      }
+      pre .k {
+        color: #7fd3dd;
+      }
+      .terminal {
+        box-shadow: 0 18px 40px rgba(16, 24, 40, 0.16);
+      }
+      .terminal__bar {
+        display: flex;
+        gap: 6px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #1e2b3a;
+        background: #121b26;
+        border-radius: 12px 12px 0 0;
+      }
+      .terminal__bar span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #2c3a4b;
+      }
+      .terminal pre {
+        border-radius: 0 0 12px 12px;
+      }
+      .section {
+        padding: 44px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .section--surface {
+        background: var(--surface);
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: clamp(20px, 2.2vw, 26px);
+        letter-spacing: -0.03em;
+      }
+      .section__desc {
+        margin: 0 0 24px;
+        max-width: 74ch;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .cards4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .card {
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 15.5px;
+        letter-spacing: -0.02em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      .card__num {
+        display: inline-block;
+        margin-bottom: 10px;
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .shot {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 16px 40px rgba(16, 24, 40, 0.1);
+      }
+      .shot-cap {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+      }
+      ol.steps {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--ink-2);
+      }
+      ol.steps li {
+        margin-bottom: 10px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.03em;
+        background: #fafbfc;
+      }
+      td code,
+      p code,
+      li code {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: #eef1f4;
+      }
+      .note {
+        padding: 14px 16px;
+        border-left: 3px solid #c9a227;
+        border-radius: 8px;
+        background: #fdf8e7;
+        color: #5f4a05;
+        font-size: 14px;
+      }
+      .note p {
+        margin: 0;
+      }
+      footer {
+        background: var(--surface);
+        padding: 34px 0 48px;
+      }
+      .foot {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px;
+      }
+      footer h3 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+      }
+      footer p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      .foot-bottom {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      @media (max-width: 980px) {
+        .hero__grid,
+        .split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .cards4 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .foot {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 560px) {
+        .wrap {
+          padding-inline: 16px;
+        }
+        .cards4 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .section {
+          padding: 32px 0;
+        }
+        .hero {
+          padding: 34px 0 28px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top__inner">
+        <a class="brand" href="#top"><span class="brand__mark" aria-hidden="true">PDF</span> PDF 일괄 분석기</a>
+        <nav class="top__nav" aria-label="주요 섹션">
+          <a href="#what">무엇을</a>
+          <a href="#report">보고서</a>
+          <a href="#start">시작하기</a>
+          <a href="#limits">한계</a>
+          <a href="https://github.com/changgi/pdf-batch-analyzer" target="_blank" rel="noopener">저장소 ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap hero__grid">
+          <div>
+            <p class="eyebrow">PDF Batch Analyzer · 로컬 전용</p>
+            <h1>
+              PDF 1000개를,<br />한 번에 점검합니다.
+              <span>페이지 수, 전자문서와 스캔 구분, OCR이 필요한 쪽수, 같은 파일과 낭비 용량까지 — 파일은 이 컴퓨터 밖으로 나가지 않습니다.</span>
+            </h1>
+            <div class="badges">
+              <span class="badge">테스트 18건</span>
+              <span class="badge">UI 100.0 A+</span>
+              <span class="badge">pypdf 없이도 동작</span>
+              <span class="badge">utf-8-sig CSV</span>
+            </div>
+            <div class="cta">
+              <a class="btn" href="#start">시작하기</a>
+              <a class="btn btn--ghost" href="demo-report.html">예시 보고서 보기</a>
+            </div>
+          </div>
+          <div class="terminal">
+            <div class="terminal__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+            <pre><code><span class="c">$</span> python -m pdfbatch scan ./기록물
+<span class="c">분석 1000/1000</span>
+파일 <span class="k">1,000</span>개 · 총 <span class="k">48,210</span>쪽 · <span class="k">6.4 GB</span>
+  전자문서 612 · 스캔(OCR 필요) 351 ( 21,004쪽 )
+  암호화 37 · 미확인 0
+  중복 묶음 <span class="k">84</span>개 · 낭비 <span class="k">412 MB</span>
+보고서: 기록물/_analysis/pdf-report.html</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="what">
+        <div class="wrap">
+          <h2>무엇을 봐 주는가</h2>
+          <p class="section__desc">
+            2026-06-24 세션의 요구 — “보안이 중요하고, 타자체 스캔본에 표가 많은 한국어 PDF” — 에서 출발했습니다.
+            표 구조까지 읽는 OCR은 일부러 넣지 않았습니다. 대신 <strong>어떤 파일을 OCR에 넘겨야 하는지</strong>를 먼저 가려냅니다.
+          </p>
+          <div class="cards4">
+            <div class="card">
+              <span class="card__num">01</span>
+              <h3>페이지·용량</h3>
+              <p>파일마다 쪽수와 크기, PDF 버전, 수정 시각을 기록하고 합계를 냅니다.</p>
+            </div>
+            <div class="card">
+              <span class="card__num">02</span>
+              <h3>전자문서 / 스캔</h3>
+              <p>쪽당 글자 수를 보고 OCR이 필요한 스캔본을 골라냅니다. 쪽수까지 함께 집계합니다.</p>
+            </div>
+            <div class="card">
+              <span class="card__num">03</span>
+              <h3>중복·낭비</h3>
+              <p>SHA-256으로 같은 내용의 파일을 묶고, 지워서 되찾을 수 있는 용량을 계산합니다.</p>
+            </div>
+            <div class="card">
+              <span class="card__num">04</span>
+              <h3>보고서 3종</h3>
+              <p>HTML(검색·정렬·필터), CSV(엑셀), JSON(다른 도구)을 한 번에 만듭니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--surface" id="report">
+        <div class="wrap">
+          <h2>보고서는 이렇게 생겼습니다</h2>
+          <p class="section__desc">
+            파일 하나로 끝나는 HTML입니다. 서버도, 외부 스크립트도 필요 없고, 열어서 검색·정렬·필터만 하면 됩니다.
+            아래 이미지는 저장소의 <code>samples/demo</code>를 실제로 분석한 결과입니다.
+          </p>
+          <a href="demo-report.html" style="display: block">
+            <img
+              class="shot"
+              src="report-preview.png"
+              width="1440"
+              height="1100"
+              alt="PDF 일괄 분석 보고서 화면 — 파일 5개, 총 202쪽, 종류 분포와 페이지 분포, 파일 목록 표"
+              loading="lazy"
+            />
+          </a>
+          <p class="shot-cap">↑ 누르면 실제 보고서가 열립니다 (샘플 5개 파일 · 202쪽).</p>
+        </div>
+      </section>
+
+      <section class="section" id="start">
+        <div class="wrap split">
+          <div>
+            <h2>시작하기</h2>
+            <p class="section__desc">파이썬 3.10 이상. pypdf 는 권장이지만 필수는 아닙니다.</p>
+            <ol class="steps">
+              <li>
+                <code>pip install pypdf</code> — 없으면 바이트만 읽는 간이 모드로 동작합니다.
+              </li>
+              <li>
+                저장소를 받고 <code>python -m pdfbatch scan &lt;폴더&gt;</code> 실행.
+              </li>
+              <li>
+                <code>&lt;폴더&gt;/_analysis/</code> 에 <code>pdf-report.html</code>·<code>.csv</code>·<code>.json</code> 이 생깁니다.
+              </li>
+              <li>
+                설치 없이 확인하려면 <code>python -m pdfbatch selfcheck</code> — 샘플 PDF를 만들어 전 과정을 돌립니다.
+              </li>
+            </ol>
+          </div>
+          <div>
+            <pre><code><span class="c"># 폴더 하나</span>
+python -m pdfbatch scan ./기록물
+
+<span class="c"># 빠르게(텍스트 추출 생략) · 개인 폴더 제외</span>
+python -m pdfbatch scan ./기록물 --no-text \
+  --exclude '*/개인/*' --workers 8
+
+<span class="c"># 보고서 위치·이름 지정</span>
+python -m pdfbatch scan ./기록물 \
+  --out ./_분석 --name 2026-상반기
+
+<span class="c"># 설치 확인</span>
+python -m pdfbatch selfcheck</code></pre>
+          </div>
+        </div>
+
+        <div class="wrap" style="margin-top: 28px">
+          <h2 style="font-size: 18px">주요 옵션</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">옵션</th>
+                <th scope="col">설명</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>--workers N</code></td><td>동시에 읽을 파일 수(기본 4). 디스크가 빠르면 8~16이 이득입니다.</td></tr>
+              <tr><td><code>--no-text</code></td><td>텍스트 추출을 건너뜁니다. 쪽수·암호화·중복만 볼 때 훨씬 빠릅니다.</td></tr>
+              <tr><td><code>--exclude 패턴</code></td><td>여러 번 쓸 수 있습니다(<code>*</code> 지원).</td></tr>
+              <tr><td><code>--out</code> · <code>--name</code></td><td>보고서 저장 위치와 파일 이름.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section section--surface" id="limits">
+        <div class="wrap split">
+          <div>
+            <h2>한계와 안전</h2>
+            <p class="section__desc">
+              과장하지 않으려고 못 하는 일을 먼저 적습니다.
+            </p>
+            <ul>
+              <li><strong>OCR은 하지 않습니다.</strong> 텍스트 레이어의 글자 수만 셉니다. 스캔본은 OCR 전까지 0쪽에 가깝게 나옵니다.</li>
+              <li><strong>표 구조를 읽지 않습니다.</strong> 표 인식이 필요하면 PaddleOCR PP-Structure 같은 별도 도구로 넘기세요 — 이 도구는 그 대상을 골라 줍니다.</li>
+              <li><strong>이미지·첨부 개수는 세지 않습니다</strong>(속도 때문).</li>
+              <li><strong>암호가 걸린 PDF는 열지 않습니다.</strong> “암호화”로 표시하고 넘어갑니다.</li>
+            </ul>
+          </div>
+          <div>
+            <h2>네트워크를 쓰지 않습니다</h2>
+            <p class="section__desc">
+              파일 경로·이름·내용이 어디로도 전송되지 않습니다. 외부 API·텔레메트리·자동 업데이트 확인이 없습니다.
+              보고서는 로컬 HTML이고, 파일 이름은 전부 이스케이프해 넣습니다(악성 파일명 테스트 포함).
+            </p>
+            <div class="note">
+              <p>
+                폐쇄망·내부망에서 쓰는 것이 원래 목적입니다. 설치도 <code>pip install pypdf</code> 한 줄, 나머지는 표준 라이브러리입니다.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="foot">
+          <div>
+            <h3>PDF 일괄 분석기 v1.0</h3>
+            <p>2026-06-29 Claude 세션의 “1000개 PDF 파일 분석 프로그램” 요구를, 원본 코드가 남아 있지 않아 같은 목적·같은 제약(로컬 전용)으로 다시 세운 도구입니다.</p>
+          </div>
+          <div>
+            <h3>바로 가기</h3>
+            <p><a href="demo-report.html">예시 보고서</a> · <a href="https://github.com/changgi/pdf-batch-analyzer">저장소</a> · <a href="https://github.com/changgi/pdf-batch-analyzer#readme">README</a></p>
+          </div>
+          <div>
+            <h3>라이선스</h3>
+            <p>MIT. pypdf 는 BSD, reportlab 은 BSD(테스트용 샘플 생성에만 사용)입니다.</p>
+          </div>
+        </div>
+        <div class="foot-bottom">
+          <span>2026-12-08 재구축 · 테스트 18건 · UI 100.0 A+</span>
+          <span>파일은 밖으로 나가지 않습니다</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
