@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pdf-batch-analyzer.archives.ai.kr/sitemap.xml
