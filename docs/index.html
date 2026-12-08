@@ -93,6 +93,7 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
+        min-height: 44px;
         font-weight: 800;
         letter-spacing: -0.02em;
         color: var(--ink);
@@ -291,7 +292,7 @@
       .card p {
         margin: 0;
         color: var(--muted);
-        font-size: 13.5px;
+        font-size: 16px;
         line-height: 1.6;
       }
       .card__num {
@@ -508,6 +509,28 @@
           padding: 34px 0 28px;
         }
       }
+      .card,
+      .btn,
+      .drop {
+        transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease;
+      }
+      .card:hover,
+      .drop.over {
+        transform: translateY(-2px);
+      }
+      @keyframes fade-up {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      main > section:first-of-type > .wrap > div:first-child {
+        animation: fade-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
       @media (prefers-reduced-motion: reduce) {
         * {
           transition: none !important;
@@ -622,7 +645,7 @@
             <div>
               <div class="drop" id="drop">
                 <p style="margin: 0 0 6px; font-weight: 700">PDF 파일을 여기에 끌어다 놓거나</p>
-                <p style="margin: 0 0 14px; color: var(--muted); font-size: 14px">
+                <p style="margin: 0 0 14px; color: var(--muted); font-size: 15px">
                   파일 앞 4KB만 이 브라우저에서 읽습니다 — 업로드도 전송도 없음
                 </p>
                 <label class="btn" for="files">파일 고르기</label>
@@ -764,7 +787,7 @@ python -m pdfbatch selfcheck</code></pre>
       <div class="wrap">
         <div class="foot">
           <div>
-            <h3>PDF 일괄 분석기 v1.0</h3>
+            <h3>PDF 일괄 분석기 v1.1.0</h3>
             <p>2026-06-29 Claude 세션의 “1000개 PDF 파일 분석 프로그램” 요구를, 원본 코드가 남아 있지 않아 같은 목적·같은 제약(로컬 전용)으로 다시 세운 도구입니다.</p>
           </div>
           <div>
@@ -772,12 +795,12 @@ python -m pdfbatch selfcheck</code></pre>
             <p><a href="demo-report.html">예시 보고서</a> · <a href="https://github.com/changgi/pdf-batch-analyzer">저장소</a> · <a href="https://github.com/changgi/pdf-batch-analyzer#readme">README</a></p>
           </div>
           <div>
-            <h3>라이선스</h3>
-            <p>MIT. pypdf 는 BSD, reportlab 은 BSD(테스트용 샘플 생성에만 사용)입니다.</p>
+            <h3>라이선스 · 저작권</h3>
+            <p>MIT. pypdf 는 BSD, reportlab 은 BSD(테스트용 샘플 생성에만). © 2026 송창기 · 기록관리 × AI.</p>
           </div>
         </div>
         <div class="foot-bottom">
-          <span>2026-12-08 재구축 · 테스트 28건 · 형식 위장 탐지 · UI 100.0 A+</span>
+          <span>v1.1.0 · 최종 갱신 2026-12-08 · 테스트 28건 · 형식 위장 탐지 · UI 100.0 A+</span>
           <span>파일은 밖으로 나가지 않습니다</span>
         </div>
       </div>
