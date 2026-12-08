@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -32,6 +33,13 @@ def cmd_scan(args: argparse.Namespace) -> int:
             print(f"\r분석 {done}/{all_files}", end="", flush=True)
 
     result = scan(root, excludes=args.exclude, workers=args.workers, with_text=not args.no_text, progress=progress)
+    # 보고서에 남는 폴더 이름은 현재 위치 기준 상대 경로로 — 배포된 예시 보고서에 내부 절대 경로가 새지 않게
+    try:
+        rel = Path(os.path.relpath(root, Path.cwd()))
+        if not str(rel).startswith(".."):
+            result["root"] = str(rel)
+    except (ValueError, OSError):
+        pass
     if not args.quiet:
         print()
 
@@ -43,6 +51,10 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
     print(f"파일 {s['file_count']}개 · 총 {s['total_pages']:,}쪽 · {s['total_size_human']}")
     print(f"  전자문서 {s['digital']} · 스캔(OCR 필요) {s['scanned']} ( {s['ocr_pages']:,}쪽 ) · 암호화 {s['encrypted']} · 미확인 {s['unknown']}")
+    if s.get("disguised"):
+        print(f"  ⚠ 이름과 내용이 다른 파일 {s['disguised']}개 — 확장자만 .pdf 인 다른 형식입니다(보고서 '주의 표시' 참고)")
+        for path in s.get("misnamed", [])[:5]:
+            print(f"     · {path}")
     if result["duplicates"]:
         print(f"  중복 묶음 {len(result['duplicates'])}개 · 낭비 {human_size(sum(g['wasted_bytes'] for g in result['duplicates']))}")
     if s["error_files"]:

@@ -24,7 +24,8 @@
 | 페이지·용량 | 쪽수, 파일 크기, PDF 버전, 수정 시각, 합계 |
 | 종류 판정 | 쪽당 글자 수로 `전자문서` / `스캔(OCR 필요)` / `암호화` / `미확인` 구분 |
 | 중복 | SHA-256으로 같은 내용 묶음, 되찾을 수 있는 용량 계산 |
-| 표시(flag) | OCR 필요 · 암호화 · 대용량(≥50MB) · 파일명 주의 · 파일명 NFD · 오류 |
+| 표시(flag) | OCR 필요 · 암호화 · 대용량(≥50MB) · 파일명 주의 · 파일명 NFD · **형식 위장** · 오류 |
+| 이름·내용 대조 | **매직바이트**(앞 4KB)로 확장자와 실제 형식을 비교 — `.pdf` 로 위장한 PNG·ZIP·HWPX·HTML·Word 를 열기 전에 잡는다 |
 | 보고서 | **HTML**(검색·정렬·필터·인쇄) + **CSV**(엑셀, utf-8-sig) + **JSON** |
 | 안전 | 네트워크 미사용, 암호화 PDF는 열지 않음, 파일명 HTML 이스케이프 |
 | 무의존 모드 | pypdf 가 없으면 바이트만으로 버전·암호화·쪽수 추정 |
@@ -59,6 +60,7 @@ pdfbatch scan ./기록물
 
 ## 4. 동작 방식
 
+0. 파일 앞 4KB를 읽어 **매직바이트로 실제 형식을 먼저 판별**한다(`pdfbatch/magic.py`). 이름이 `.pdf` 인데 내용이 PNG·ZIP·HTML·Word 면 파일을 열지 않고 `형식 위장`으로 표시한다(2026-12-08, `aic`의 `sniff_magic` 이식).
 1. 폴더를 훑어 `.pdf`(대소문자 무시)를 모읍니다. 숨김 폴더는 건너뜁니다.
 2. 파일마다 SHA-256 → pypdf로 페이지·암호화·메타데이터 → (필요 시) 페이지별 텍스트 추출.
 3. 쪽당 글자 수가 `40` 미만이면 **스캔(OCR 필요)** 로 판정합니다(`pdfbatch/analyze.py: SCANNED_TEXT_PER_PAGE`).
@@ -70,8 +72,10 @@ pdfbatch scan ./기록물
 
 | 항목 | 결과 |
 |---|---|
-| 단위 테스트 | **18 tests OK** — 분석 6 · 스캔 6 · 보고서 4 · CLI 2 |
+| 단위 테스트 | **28 tests OK** — 분석 6 · 스캔 6 · 보고서 4 · CLI 2 · 매직바이트 10(브라우저 규칙 대조 2 포함) |
 | 자체 점검 | 샘플 6개 → 전자문서 3 · 스캔 1 · 암호화 1 · 중복 1 (OK) |
+| 형식 위장 | `.pdf` 로 위장한 PNG·HTML·ZIP(docx)·HWPX 4건 → 전부 `형식 위장` 판정, PDF 로 열지 않음 |
+| 브라우저 검사 | `scripts/check_sniff_ui.py` — 예시 3건 위장 판정·콘솔 오류 0·390px 넘침 0 |
 | 예시 보고서 | `docs/demo-report.html` — 샘플 5개 · 202쪽 · OCR 필요 178쪽 |
 | UI Craft (core 6 + extended 9) | 랜딩 **100.0 A+**, 보고서 **100.0 A+** |
 | 실브라우저 1920×1080 / 390×844 | 콘솔 오류 0 · 가로 넘침 0 |
@@ -82,14 +86,17 @@ pdfbatch scan ./기록물
 ```
 pdfbatch/
   analyze.py    한 파일 분석 (pypdf 우선, 없으면 바이트 모드)
+  magic.py      매직바이트 형식 판별 (aic sniff_magic 이식, 의존성 0)
   scan.py       폴더 스캔·중복·통계·히스토그램
   report.py     HTML·CSV·JSON 보고서 (HTML은 자체 포함)
   fixtures.py   테스트·데모용 샘플 PDF 생성
   cli.py        명령줄 (scan / selfcheck)
-tests/          18개 테스트
-docs/           랜딩 페이지 + 예시 보고서(HTML·CSV·JSON) + 미리보기 이미지
+tests/          28개 테스트(test_magic.py 포함)
+docs/           랜딩 페이지(+브라우저 형식 검사) + 예시 보고서 + magic-sniff.js + og.png
 samples/demo/   예시 보고서를 만든 5개 샘플 PDF
-scripts/gate.sh 테스트 → 자체 점검 → 보고서 계약 → 비밀키 → (선택) UI 100점
+scripts/gate.sh           테스트 → 자체 점검 → 보고서 계약 → 비밀키 → (선택) UI 100점
+scripts/check_sniff_ui.py 브라우저 형식 검사 실동작 확인(Playwright)
+scripts/make_og.py        공유 카드(1200×630) 생성
 skills/pdf-batch-analyzer/SKILL.md  다시 손볼 때의 절차
 ```
 
@@ -100,6 +107,7 @@ skills/pdf-batch-analyzer/SKILL.md  다시 손볼 때의 절차
 - **이미지·첨부 개수는 세지 않습니다**(속도).
 - **암호가 걸린 PDF는 열지 않습니다.** “암호화”로 표시합니다.
 - 간이(무의존) 모드에서는 객체 스트림으로 압축된 PDF의 쪽수를 정확히 셀 수 없습니다.
+- 형식 판별은 **앞 4KB** 만 봅니다. 아주 드문 형식(예: 일부 팩스 TIFF 변종)은 "판별 불가"로 남고, 그때는 예전처럼 PDF 로 열어 봅니다.
 
 ## 8. 라이선스
 

@@ -22,6 +22,7 @@
         --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
       *, *::before, *::after { box-sizing: border-box; }
+      html, body { overflow-x: clip; }
       body {
         margin: 0; background: var(--paper); color: var(--ink);
         font-family: var(--font); font-size: 15px; line-height: 1.6; letter-spacing: -0.01em;
@@ -81,6 +82,7 @@
       .pill-scan { background: #fdeaea; color: #a32222; }
       .pill-enc { background: #fff3e0; color: #8a4b00; }
       .pill-other { background: #eef1f5; color: #475467; }
+      .pill-fake { background: #fde8d7; color: #8a3b00; }
       .flag { display: inline-block; margin: 1px 4px 1px 0; padding: 1px 6px; border-radius: 4px; background: #f2f4f7; color: #475467; font-size: 11px; font-weight: 600; }
       .dups, .errs { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
       .dups li, .errs li { margin-bottom: 10px; }
@@ -116,7 +118,7 @@
       <div class="wrap head">
         <div>
           <p class="eyebrow">PDF Batch Analyzer</p>
-          <h1>PDF 일괄 분석 결과 <span>/workspace/work/claude-recover-batch1/build/pdf-batch-analyzer/samples/demo · 2026-12-08 07:59 생성</span></h1>
+          <h1>PDF 일괄 분석 결과 <span>samples/demo · 2026-12-08 09:49 생성</span></h1>
         </div>
         <a class="btn" href="demo-report.csv" download>CSV 내려받기</a>
       </div>
@@ -167,7 +169,7 @@
         </div>
       </div>
 
-      <h2>주의 표시 <small>중복 묶음 1개</small></h2>
+      <h2>주의 표시 <small>중복 묶음 1개 · 이름과 내용이 다른 파일 0건</small></h2>
       <div class="panel"><div class="tags"><span class="tag">OCR 필요 <b>3</b></span></div></div>
 
       <h2>파일 목록 <small id="visible-count"></small></h2>
@@ -178,6 +180,7 @@
           <option>전자문서</option>
           <option>스캔(OCR 필요)</option>
           <option>암호화</option>
+          <option>형식 위장</option>
           <option>페이지 미확인</option>
           <option>본문 미확인</option>
         </select>
@@ -187,6 +190,7 @@
           <option>암호화</option>
           <option>대용량</option>
           <option>파일명 주의</option>
+          <option>형식 위장</option>
           <option>오류</option>
         </select>
         <span id="count"></span>
@@ -233,13 +237,13 @@
           </div>
         </div>
         <div class="foot-bottom">
-          <span>생성 2026-12-08 07:59 · pdfbatch</span>
-          <span>/workspace/work/claude-recover-batch1/build/pdf-batch-analyzer/samples/demo</span>
+          <span>생성 2026-12-08 09:49 · pdfbatch</span>
+          <span>samples/demo</span>
         </div>
       </div>
     </footer>
 
-    <script id="data" type="application/json">{"files": [{"path": "2026년_기록관리_교육_운영계획.pdf", "name": "2026년_기록관리_교육_운영계획.pdf", "dir": ".", "size": 0.007, "pages": 12, "kind": "전자문서", "flags": [], "text": 53.0, "errors": []}, {"path": "스캔_고문서_철.pdf", "name": "스캔_고문서_철.pdf", "dir": ".", "size": 0.053, "pages": 128, "kind": "스캔(OCR 필요)", "flags": ["OCR 필요"], "text": 0.0, "errors": []}, {"path": "스캔_회의록_1987.pdf", "name": "스캔_회의록_1987.pdf", "dir": ".", "size": 0.003, "pages": 6, "kind": "스캔(OCR 필요)", "flags": ["OCR 필요"], "text": 0.0, "errors": []}, {"path": "요약본.pdf", "name": "요약본.pdf", "dir": ".", "size": 0.007, "pages": 12, "kind": "전자문서", "flags": [], "text": 53.0, "errors": []}, {"path": "전자결재_시행문_모음.pdf", "name": "전자결재_시행문_모음.pdf", "dir": ".", "size": 0.021, "pages": 44, "kind": "스캔(OCR 필요)", "flags": ["OCR 필요"], "text": 34.0, "errors": []}], "duplicates": [{"sha250": "62dc1b22d4f3", "sha256": "62dc1b22d4f3454595b5ba2222bf4f6268e139e5d06b1743bcedb64d784e83f9", "paths": ["2026년_기록관리_교육_운영계획.pdf", "요약본.pdf"], "wasted_bytes": 7121, "wasted_human": "7 KB"}]}</script>
+    <script id="data" type="application/json">{"files": [{"path": "2026년_기록관리_교육_운영계획.pdf", "name": "2026년_기록관리_교육_운영계획.pdf", "dir": ".", "size": 0.007, "pages": 12, "kind": "전자문서", "flags": [], "text": 53.0, "format": "PDF", "note": "", "errors": []}, {"path": "스캔_고문서_철.pdf", "name": "스캔_고문서_철.pdf", "dir": ".", "size": 0.053, "pages": 128, "kind": "스캔(OCR 필요)", "flags": ["OCR 필요"], "text": 0.0, "format": "PDF", "note": "", "errors": []}, {"path": "스캔_회의록_1987.pdf", "name": "스캔_회의록_1987.pdf", "dir": ".", "size": 0.003, "pages": 6, "kind": "스캔(OCR 필요)", "flags": ["OCR 필요"], "text": 0.0, "format": "PDF", "note": "", "errors": []}, {"path": "요약본.pdf", "name": "요약본.pdf", "dir": ".", "size": 0.007, "pages": 12, "kind": "전자문서", "flags": [], "text": 53.0, "format": "PDF", "note": "", "errors": []}, {"path": "전자결재_시행문_모음.pdf", "name": "전자결재_시행문_모음.pdf", "dir": ".", "size": 0.021, "pages": 44, "kind": "스캔(OCR 필요)", "flags": ["OCR 필요"], "text": 34.0, "format": "PDF", "note": "", "errors": []}], "duplicates": [{"sha250": "62dc1b22d4f3", "sha256": "62dc1b22d4f3454595b5ba2222bf4f6268e139e5d06b1743bcedb64d784e83f9", "paths": ["2026년_기록관리_교육_운영계획.pdf", "요약본.pdf"], "wasted_bytes": 7121, "wasted_human": "7 KB"}]}</script>
     <script>
       (function () {
         var data = JSON.parse(document.getElementById("data").textContent);
@@ -257,6 +261,7 @@
           if (kind === "전자문서") return "pill pill-doc";
           if (kind === "스캔(OCR 필요)") return "pill pill-scan";
           if (kind === "암호화") return "pill pill-enc";
+          if (kind === "형식 위장") return "pill pill-fake";
           return "pill pill-other";
         }
 
@@ -293,6 +298,12 @@
               var sub = document.createElement("small");
               sub.textContent = f.dir;
               name.appendChild(sub);
+            }
+            if (f.note) {
+              var note = document.createElement("small");
+              note.textContent = f.note;
+              note.style.color = "#a4541a";
+              name.appendChild(note);
             }
             tr.appendChild(cell(name, "name"));
             var kindTd = document.createElement("td");

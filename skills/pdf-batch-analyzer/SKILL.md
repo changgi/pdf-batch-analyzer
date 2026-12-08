@@ -17,6 +17,7 @@ description: "PDF 폴더를 한 번에 점검할 때 쓰는 절차 — 페이지
 2. **글자 수만으로 판정한다는 점을 결과에 함께 적는다.** 스캔본에 텍스트 레이어가 얇게 깔린 경우(쪽당 40자 미만)는 OCR 필요로 잡힌다. 이 기준은 `pdfbatch/analyze.py`의 `SCANNED_TEXT_PER_PAGE` 하나로 바꾼다.
 3. **암호가 걸린 파일은 열지 않는다.** “암호화”로 표시하고 넘어가며, 오류로 세지 않는다.
 4. **보고서에 들어가는 모든 이름은 이스케이프한다.** 악성 파일명 테스트가 `tests/`에 있다.
+5. **이름을 믿지 않는다.** 파일을 열기 전에 앞 4KB의 매직바이트로 실제 형식을 본다. `.pdf` 로 위장한 PNG·ZIP·HTML 은 `형식 위장`으로 잡고 열지 않는다 — 위장 파일을 "읽지 못한 PDF"로 넘기면 나중에 OCR 비용·보존기간 산정이 틀린다.
 
 ## 절차
 
@@ -43,6 +44,7 @@ python -m pdfbatch scan . --no-text
 ### 3) 결과 읽기
 
 - `pdf-report.html` — 검색·정렬·필터. “OCR 필요”와 “암호화”로 걸러 먼저 처리한다.
+- `형식 위장` — 이름만 `.pdf` 인 다른 형식(Content는 `detected_format` 열). 원본을 다시 받거나 확장자를 바로잡은 뒤 다시 돌린다. 이 파일들은 페이지·텍스트 집계에서 빠지므로, 총 페이지 수가 줄었다면 이 항목을 먼저 본다.
 - `pdf-report.csv` — 엑셀(utf-8-sig). 파일 목록을 담당자에게 넘길 때.
 - `pdf-report.json` — 다른 스크립트·MCP 도구에 연결할 때.
 - 종료 코드: `0` 정상, `1` 읽지 못한 파일 있음, `2` 폴더 없음 — 배치 스크립트에서 분기에 쓴다.
@@ -70,4 +72,6 @@ ocrmypdf --language kor+eng --skip-text 입력.pdf 출력.pdf
 ```bash
 bash scripts/gate.sh
 UI_CRAFT=/path/to/ui-craft-harness bash scripts/gate.sh   # UI 100점까지
+python3 scripts/check_sniff_ui.py                         # 브라우저 형식 검사 실동작(Playwright)
+python3 -m pytest tests/test_magic.py                     # 매직바이트 + 브라우저 규칙 대조
 ```

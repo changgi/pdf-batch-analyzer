@@ -24,6 +24,9 @@ CSV_COLUMNS = [
     "text_chars",
     "text_per_page",
     "pdf_version",
+    "detected_format",
+    "format_match",
+    "format_note",
     "sha256",
     "modified",
     "flags",
@@ -66,6 +69,8 @@ def write_html(result: dict, path: Path, csv_name: str = "") -> Path:
                     "kind": r["kind"],
                     "flags": r["flags"],
                     "text": r["text_per_page"],
+                    "format": r.get("detected_format", ""),
+                    "note": r.get("format_note", ""),
                     "errors": r["errors"],
                 }
                 for r in rows
@@ -132,6 +137,7 @@ def write_html(result: dict, path: Path, csv_name: str = "") -> Path:
         .replace("{{ENCRYPTED}}", fmt(s["encrypted"]))
         .replace("{{UNKNOWN}}", fmt(s["unknown"]))
         .replace("{{DUPS}}", fmt(len(result["duplicates"])))
+        .replace("{{DISGUISED}}", fmt(s.get("disguised", 0)))
         .replace("{{KIND_ROWS}}", kind_rows)
         .replace("{{HIST_ROWS}}", hist_rows)
         .replace("{{FLAG_TAGS}}", flag_rows)
@@ -169,6 +175,7 @@ TEMPLATE = """<!doctype html>
         --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
       *, *::before, *::after { box-sizing: border-box; }
+      html, body { overflow-x: clip; }
       body {
         margin: 0; background: var(--paper); color: var(--ink);
         font-family: var(--font); font-size: 15px; line-height: 1.6; letter-spacing: -0.01em;
@@ -228,6 +235,7 @@ TEMPLATE = """<!doctype html>
       .pill-scan { background: #fdeaea; color: #a32222; }
       .pill-enc { background: #fff3e0; color: #8a4b00; }
       .pill-other { background: #eef1f5; color: #475467; }
+      .pill-fake { background: #fde8d7; color: #8a3b00; }
       .flag { display: inline-block; margin: 1px 4px 1px 0; padding: 1px 6px; border-radius: 4px; background: #f2f4f7; color: #475467; font-size: 11px; font-weight: 600; }
       .dups, .errs { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
       .dups li, .errs li { margin-bottom: 10px; }
@@ -292,7 +300,7 @@ TEMPLATE = """<!doctype html>
         </div>
       </div>
 
-      <h2>주의 표시 <small>중복 묶음 {{DUPS}}개</small></h2>
+      <h2>주의 표시 <small>중복 묶음 {{DUPS}}개 · 이름과 내용이 다른 파일 {{DISGUISED}}건</small></h2>
       <div class="panel"><div class="tags">{{FLAG_TAGS}}</div></div>
 
       <h2>파일 목록 <small id="visible-count"></small></h2>
@@ -303,6 +311,7 @@ TEMPLATE = """<!doctype html>
           <option>전자문서</option>
           <option>스캔(OCR 필요)</option>
           <option>암호화</option>
+          <option>형식 위장</option>
           <option>페이지 미확인</option>
           <option>본문 미확인</option>
         </select>
@@ -312,6 +321,7 @@ TEMPLATE = """<!doctype html>
           <option>암호화</option>
           <option>대용량</option>
           <option>파일명 주의</option>
+          <option>형식 위장</option>
           <option>오류</option>
         </select>
         <span id="count"></span>
@@ -380,6 +390,7 @@ TEMPLATE = """<!doctype html>
           if (kind === "전자문서") return "pill pill-doc";
           if (kind === "스캔(OCR 필요)") return "pill pill-scan";
           if (kind === "암호화") return "pill pill-enc";
+          if (kind === "형식 위장") return "pill pill-fake";
           return "pill pill-other";
         }
 
@@ -416,6 +427,12 @@ TEMPLATE = """<!doctype html>
               var sub = document.createElement("small");
               sub.textContent = f.dir;
               name.appendChild(sub);
+            }
+            if (f.note) {
+              var note = document.createElement("small");
+              note.textContent = f.note;
+              note.style.color = "#a4541a";
+              name.appendChild(note);
             }
             tr.appendChild(cell(name, "name"));
             var kindTd = document.createElement("td");

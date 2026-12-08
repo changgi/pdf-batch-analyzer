@@ -94,7 +94,10 @@ def summarize(rows: list[dict]) -> dict:
         "digital": kinds.get("전자문서", 0),
         "scanned": kinds.get("스캔(OCR 필요)", 0),
         "encrypted": kinds.get("암호화", 0),
-        "unknown": len(rows) - kinds.get("전자문서", 0) - kinds.get("스캔(OCR 필요)", 0) - kinds.get("암호화", 0),
+        "disguised": kinds.get("형식 위장", 0),
+        "misnamed": [row["path"] for row in rows if row.get("format_match") is False],
+        "unknown": len(rows) - kinds.get("전자문서", 0) - kinds.get("스캔(OCR 필요)", 0)
+        - kinds.get("암호화", 0) - kinds.get("형식 위장", 0),
         "ocr_pages": ocr_pages,
         "flags": dict(flags),
         "error_files": errors,

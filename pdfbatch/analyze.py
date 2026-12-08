@@ -16,6 +16,8 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .magic import describe_mismatch, korean_label, looks_like_pdf, sniff_file
+
 PDF_HEADER = re.compile(rb"%PDF-(\d\.\d)")
 PAGE_OBJ = re.compile(rb"/Type\s*/Page[^s]")
 OBJECT_STREAM = re.compile(rb"/ObjStm")
@@ -80,6 +82,9 @@ def analyze_file(path: Path, with_text: bool = True) -> dict:
         "text_per_page": None,
         "kind": "미확인",
         "reader": "none",
+        "detected_format": "",      # 매직바이트로 본 실제 형식(사람이 읽는 이름)
+        "format_match": None,        # True=이름과 내용 일치, False=위장, None=판별 불가
+        "format_note": "",
         "errors": [],
         "flags": [],
     }
@@ -89,6 +94,20 @@ def analyze_file(path: Path, with_text: bool = True) -> dict:
     except OSError as exc:
         row["errors"].append(f"읽기 실패: {exc}")
         row["kind"] = "읽기 실패"
+        return row
+
+    # ── 이름과 내용이 다른 파일을 먼저 골라낸다(파일을 열기 전에) ──
+    detected = sniff_file(path)
+    row["format_match"] = looks_like_pdf(detected)
+    if detected:
+        row["detected_format"] = korean_label(detected["label"])
+        if detected.get("note"):
+            row["format_note"] = detected["note"]
+    if row["format_match"] is False:
+        row["format_note"] = describe_mismatch(path.name, detected)
+        row["kind"] = "형식 위장"
+        row["errors"].append(row["format_note"] + " — PDF 로 열지 않았습니다")
+        row["flags"] = classify(row)
         return row
 
     raw_info = None
@@ -152,6 +171,16 @@ def analyze_file(path: Path, with_text: bool = True) -> dict:
 
 def classify(row: dict) -> list[str]:
     flags = []
+    if row.get("format_match") is False:
+        # 위장 파일은 열지 않았으니 '페이지 없음'·'오류'를 덧붙이지 않는다.
+        flags.append("형식 위장")
+        if row["size_bytes"] >= LARGE_FILE_BYTES:
+            flags.append("대용량")
+        if NAME_ISSUES.search(row["name"]):
+            flags.append("파일명 주의")
+        if row["name"] != unicodedata.normalize("NFC", row["name"]):
+            flags.append("파일명 NFD")
+        return flags
     if row["errors"]:
         flags.append("오류")
     if row["encrypted"]:
