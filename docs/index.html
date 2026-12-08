@@ -968,7 +968,7 @@ python -m pdfbatch selfcheck</code></pre>
     INQ = clean(sp.get("q"));
     INI = clean(sp.get("inspect"));
   } catch (e) { /* 옛 브라우저·깨진 URL: 기본 화면 그대로 */ }
-  function term() { var n = document.querySelector("#sniffList .sniff-name"); var t = n && n.firstChild ? n.firstChild.textContent : ""; return /검사한 파일이 없|아직 검사한/.test(t) ? "" : t; }
+  function term() { var n = document.querySelector("#sniffList .sniff-name"); var t = n && n.firstChild ? n.firstChild.textContent : ""; return /검사한 파일이 없|아직 검사한|No files checked/.test(t) ? "" : t; }
   function say(t) { if (!note) return; note.textContent = t || ""; note.hidden = !t; }
   function paint() {
     var t = clean(term());
@@ -1000,5 +1000,6 @@ say(INQ
 })();
 </script>
 
+<script src="i18n.js" data-slot=".top__inner" defer></script>
 </body>
 </html>
